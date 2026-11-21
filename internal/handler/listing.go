@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log"
+	"log/slog"
 	"net/http"
 )
 
@@ -25,21 +26,28 @@ func NewListingHandler(db *sql.DB) *ListingHandler{
 	}
 }
 
+// get all data of listings table
 func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 	
+	ctx := r.Context()
+
+		// query for fetching data from listings table
 		const query = `SELECT * FROM listings`
-		rows, err := lh.db.Query(query)
+		rows, err := lh.db.QueryContext(ctx,query)
 		if err != nil {
-			log.Printf("query %v", err)
+			// log.Printf("query %v", err)
+			slog.Error("Query Execution Failed ", "error", err)
 			http.Error(w, "Query Error", http.StatusInternalServerError)
 			return
 		}
 		defer rows.Close()
+
 		listing := []listings{}
 		for rows.Next(){
 			var l listings
 			if err := rows.Scan(&l.Id, &l.Title, &l.Description, &l.Price, &l.City); err != nil {
-				log.Printf("scan %v", err)
+				// log.Printf("scan %v", err)
+				slog.Error("looping line 46", err)
 				http.Error(w, "Scan Error", http.StatusInternalServerError)
 				return
 			}
@@ -55,15 +63,18 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(listing)
 }
 
-// delete listing	
+// delete listings table row by their uuid
 func (lh ListingHandler) DeleteList(w http.ResponseWriter, r *http.Request)  {
 	
+		ctx := r.Context()
+
 		// Implementation for deleting a listing
 		// to get the id from the request, /{id}
 		id := r.PathValue("id")
-		_, err := lh.db.Exec("DELETE FROM listings WHERE id = $1",id)
+		_, err := lh.db.ExecContext(ctx,"DELETE FROM listings WHERE id = $1",id)
 		if err != nil{
-			log.Printf("Query Error %v",err)
+			// log.Printf("Query Error %v",err)
+			slog.Error("Query Not Execute", "error", err)
 			http.Error(w,"internal error",http.StatusInternalServerError)
 			return
 		}

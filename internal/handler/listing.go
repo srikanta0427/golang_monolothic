@@ -3,9 +3,10 @@ package handler
 import (
 	"database/sql"
 	"encoding/json"
-	"log"
 	"log/slog"
 	"net/http"
+	
+	httpx "github.com/srikanta0427/listing_app/internal/htttpx"
 )
 
 type listings struct {
@@ -30,6 +31,9 @@ func NewListingHandler(db *sql.DB) *ListingHandler{
 func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 	
 	ctx := r.Context()
+	id := ctx.Value("requestCTXId").(string)
+	slog.Info("Request ID","id",id)
+
 
 		// query for fetching data from listings table
 		const query = `SELECT * FROM listings`
@@ -48,14 +52,14 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 			if err := rows.Scan(&l.Id, &l.Title, &l.Description, &l.Price, &l.City); err != nil {
 				// log.Printf("scan %v", err)
 				slog.Error("looping line 46", err)
-				http.Error(w, "Scan Error", http.StatusInternalServerError)
+				httpx.Error(w, http.StatusInternalServerError, "internal error","500")
 				return
 			}
 			listing = append(listing, l)
 		}
 		if err := rows.Err(); err != nil {
-			log.Printf("rows %v", err)
-			http.Error(w, "Rows Error", http.StatusInternalServerError)
+			slog.Error("rows error", err)
+			httpx.Error(w, http.StatusInternalServerError, "internal error","500")
 			return
 		}
 		w.Header().Set("Content_Type","application/json")
@@ -67,6 +71,7 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 func (lh ListingHandler) DeleteList(w http.ResponseWriter, r *http.Request)  {
 	
 		ctx := r.Context()
+		
 
 		// Implementation for deleting a listing
 		// to get the id from the request, /{id}
@@ -75,7 +80,7 @@ func (lh ListingHandler) DeleteList(w http.ResponseWriter, r *http.Request)  {
 		if err != nil{
 			// log.Printf("Query Error %v",err)
 			slog.Error("Query Not Execute", "error", err)
-			http.Error(w,"internal error",http.StatusInternalServerError)
+			httpx.Error(w,http.StatusInternalServerError,"Query Error", "internal error")
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

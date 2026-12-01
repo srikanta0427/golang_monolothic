@@ -1,4 +1,3 @@
-
 package main
 
 import (
@@ -13,6 +12,7 @@ import (
 	"github.com/srikanta0427/listing_app/internal/config"
 	"github.com/srikanta0427/listing_app/internal/db"
 	"github.com/srikanta0427/listing_app/internal/handler"
+	"github.com/srikanta0427/listing_app/internal/middleware"
 )
 
 // main is the entry point of the application.
@@ -36,13 +36,13 @@ func main() {
 	// Create a JSON logger that writes logs to standard output.
 	// AddSource includes the file name and line number in log entries.
 	// LevelDebug enables debug-level logs and all higher severity levels.
-	handlers := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+	log_handlers := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		AddSource: true,
 		Level:     slog.LevelInfo,
 	})
 
 	// Create a logger using the JSON handler.
-	logger := slog.New(handlers)
+	logger := slog.New(log_handlers)
 
 	// Set this logger as the default logger for the application.
 	slog.SetDefault(logger)
@@ -54,12 +54,11 @@ func main() {
 	// Create a listing handler and pass the database connection to it.
 	lh := handler.NewListingHandler(db)
 
-	// Register the GET endpoint to retrieve listings.
-	mux.HandleFunc("GET /listings", lh.List)
 
-	// Register the DELETE endpoint to delete a listing by its ID.
-	// {id} is a path parameter that identifies the listing.
+	mux.HandleFunc("GET /listings", lh.List)
 	mux.HandleFunc("DELETE /listings/{id}", lh.DeleteList)
+
+	handlers := middleware.RequestId(mux)
 
 	// Configure the HTTP server.
 	server := &http.Server{
@@ -67,7 +66,7 @@ func main() {
 		Addr: ":" + cfg.Port,
 
 		// Attach the request multiplexer to the HTTP server.
-		Handler: mux,
+		Handler: handlers,
 
 		// Maximum time allowed to read an incoming request.
 		ReadTimeout: time.Second * 10,

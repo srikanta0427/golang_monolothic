@@ -5,15 +5,16 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	
+
 	httpx "github.com/srikanta0427/listing_app/internal/htttpx"
+	// "github.com/srikanta0427/listing_app/internal/middleware"
 )
 
 type listings struct {
 	Id string	`json:"id"`
 	Title string	`json:"title"`
 	Description string	`json:"description"`
-	Price int	`json:"price"`
+	Price float64	`json:"price"`
 	City string	`json:"city"`
 }
 
@@ -51,7 +52,7 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 			var l listings
 			if err := rows.Scan(&l.Id, &l.Title, &l.Description, &l.Price, &l.City); err != nil {
 				// log.Printf("scan %v", err)
-				slog.Error("looping line 46", err)
+				slog.Error("looping line 55", err)
 				httpx.Error(w, http.StatusInternalServerError, "internal error","500")
 				return
 			}
@@ -85,4 +86,39 @@ func (lh ListingHandler) DeleteList(w http.ResponseWriter, r *http.Request)  {
 		}
 		w.WriteHeader(http.StatusNoContent)
 		w.Write([]byte("Delete listing with id: " + id))
+}
+
+
+func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request){
+
+	
+	ctx := r.Context()
+	id:= ctx.Value("requestCTXId").(string)
+
+	// to store the data 
+	var reqListing listings
+	err := json.NewDecoder(r.Body).Decode(&reqListing)
+	if err != nil{
+		// httpx.Error(w,404,"decoder issue","err")
+		slog.Error("decoder issue","err")
+		httpx.Error(w,http.StatusBadRequest,"ivalid body","err")
+		return
+	}
+
+	query := `INSERT INTO listings (id,title, description, price, city) VALUES($1,$2,$3,$4,$5) RETURNING id`
+	// lh.db.Exec()
+	row := lh.db.QueryRowContext(ctx,query,id,reqListing.Title, reqListing.Description, reqListing.Price, reqListing.City)
+
+	var rid string
+	if err := row.Scan(&rid); err !=  nil{
+		slog.Error(err.Error(), "reqID:",id)
+		httpx.Error(w,http.StatusInternalServerError,"query error","err")
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"id":rid,
+		"message":"Listing Created Suuccessfully",
+	})
+	// w.Write([]byte())
+
 }

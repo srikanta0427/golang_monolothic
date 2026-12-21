@@ -57,6 +57,7 @@ func main() {
 
 	mux.HandleFunc("GET /listings", lh.List)
 	mux.HandleFunc("DELETE /listings/{id}", lh.DeleteList)
+	mux.HandleFunc("POST /listings", lh.Create)
 
 	handlers := middleware.RequestId(mux)
 

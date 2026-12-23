@@ -1,59 +1,72 @@
-
 package main
 
 import (
-    "errors"
-    "fmt"
-    "log"
-    "os"
-    "github.com/golang-migrate/migrate/v4"
-    _ "github.com/golang-migrate/migrate/v4/database/postgres"
-    _ "github.com/golang-migrate/migrate/v4/source/file"
+	"errors"
+	"fmt"
+	"github.com/golang-migrate/migrate/v4"
+	_ "github.com/golang-migrate/migrate/v4/database/postgres"
+	_ "github.com/golang-migrate/migrate/v4/source/file"
+	"log"
+	"os"
 
-    "github.com/srikanta0427/listing_app/internal/config"
+	"github.com/srikanta0427/listing_app/internal/config"
 )
 
 func main() {
-    cfg := config.MustLoadConfig()
+	cfg := config.MustLoadConfig()
 
-    if len(os.Args) < 2 {
-        log.Fatal("Usage: go run ./cmd/migrate [up|down|version]")
-    }
+	if len(os.Args) < 2 {
+		log.Fatal("Usage: go run ./cmd/migrate [up|down|version]")
+	}
 
-  
+	m, err := migrate.New(
+		"file://./migrations",
+		cfg.DatabaseURL,
+	)
+	if err != nil {
+		log.Fatal("Migration initialization failed:", err)
+	}
 
-    m, err := migrate.New(
-        "file://migrations",
-        cfg.DatabaseURL,
-    )
-    if err != nil {
-        log.Fatal("Migration initialization failed:", err)
-    }
+	switch os.Args[1] {
 
-    switch os.Args[1] {
+	case "up":
+		fmt.Println("Current migration version:")
 
-    case "up":
-        err = m.Up()
-		fmt.Println(os.Args[1])
-    case "down":
-        err = m.Down()
+		version, dirty, err := m.Version()
+		fmt.Println("Version:", version, "Dirty:", dirty, "Error:", err)
 
-    case "version":
-        version, dirty, versionErr := m.Version()
-        if versionErr != nil {
-            log.Fatal("Unable to get migration version:", versionErr)
-        }
+		fmt.Println("Applying migrations...\n Version :",version)
+		err = m.Up()
+	case "down":
+		version, _, err := m.Version()
 
-        fmt.Printf("Version: %d, Dirty: %t\n", version, dirty)
-        return
+		if err != nil {
+			log.Fatal("Unable to get migration version:", err)
+		}
 
-    default:
-        log.Fatalf("Unknown command: %s", os.Args[1])
-    }
+		if version == 0 {
+			fmt.Println("No migrations to rollback.")
+			return
+		}
 
-    if err != nil && !errors.Is(err, migrate.ErrNoChange) {
-        log.Fatal("Migration failed:", err)
-    }
+		err = m.Steps(-1)
 
-    fmt.Println("Migration completed successfully")
+	case "version":
+		version, dirty, versionErr := m.Version()
+		if versionErr != nil {
+			log.Fatal("Unable to get migration version:", versionErr)
+		}
+
+		fmt.Printf("Version: %d, Dirty: %t\n", version, dirty)
+		return
+
+	default:
+		log.Fatalf("Unknown command: %s", os.Args[1])
+	}
+
+	if err != nil && !errors.Is(err, migrate.ErrNoChange) {
+		log.Fatal("Migration failed:", err)
+	}
+
+	fmt.Println("Migration completed successfully")
 }

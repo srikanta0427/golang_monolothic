@@ -20,7 +20,7 @@ func Error(w http.ResponseWriter, status int, msg , code string) {
 	w.Header().Set("Content-Type","application/json")
 	w.WriteHeader(int(status))
 
-	json.NewEncoder(w).Encode(ErrorEnvlope{
+	_ = json.NewEncoder(w).Encode(ErrorEnvlope{
 		Error: ErrorResponse{
 			Message: msg,
 			Code: code,

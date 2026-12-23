@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	httpx "github.com/srikanta0427/listing_app/internal/htttpx"
 	// "github.com/srikanta0427/listing_app/internal/middleware"
@@ -96,29 +97,36 @@ func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request){
 	id:= ctx.Value("requestCTXId").(string)
 
 	// to store the data 
-	var reqListing listings
+	var reqListing CreateListing
 	err := json.NewDecoder(r.Body).Decode(&reqListing)
 	if err != nil{
 		// httpx.Error(w,404,"decoder issue","err")
-		slog.Error("decoder issue","err")
+		// slog.Error("decoder issue","err")
 		httpx.Error(w,http.StatusBadRequest,"ivalid body","err")
+		return
+	}
+
+	if err := reqListing.Validate(); err != nil {
+		httpx.Error(w,http.StatusBadRequest,err.Error(),"validation error")
 		return
 	}
 
 	query := `INSERT INTO listings (id,title, description, price, city) VALUES($1,$2,$3,$4,$5) RETURNING id`
 	// lh.db.Exec()
-	row := lh.db.QueryRowContext(ctx,query,id,reqListing.Title, reqListing.Description, reqListing.Price, reqListing.City)
+	row := lh.db.QueryRowContext(ctx,query,id,strings.TrimSpace(reqListing.Title), reqListing.Description, reqListing.Price, reqListing.City)
 
-	var rid string
-	if err := row.Scan(&rid); err !=  nil{
+	// var rid string
+	var out listings
+	if err := row.Scan(&out.Id, ); err !=  nil{
 		slog.Error(err.Error(), "reqID:",id)
 		httpx.Error(w,http.StatusInternalServerError,"query error","err")
 	}
 
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"id":rid,
-		"message":"Listing Created Suuccessfully",
-	})
+	// json.NewEncoder(w).Encode(map[string]interface{}{
+	// 	"id":out.Id,
+	// 	"message":"Listing Created Suuccessfully",
+	// })
 	// w.Write([]byte())
+	json.NewEncoder(w).Encode(out)
 
 }

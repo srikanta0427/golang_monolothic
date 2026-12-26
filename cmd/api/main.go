@@ -54,13 +54,15 @@ func main() {
 	// Create a listing handler and pass the database connection to it.
 	lh := handler.NewListingHandler(db)
 	// Create a user handler and pass the database connection to it.
-	userHandler := handler.NewUserHandler(db)
+	userHandler := handler.NewUserHandler(db, cfg)
 
 
 	mux.HandleFunc("GET /listings", lh.List)
 	mux.HandleFunc("DELETE /listings/{id}", lh.DeleteList)
 	mux.HandleFunc("POST /listings", lh.Create)
 	mux.HandleFunc("POST /signup", userHandler.Signup)
+
+	mux.HandleFunc("POST /signin", userHandler.Signin)
 
 	handlers := middleware.RequestId(mux)
 

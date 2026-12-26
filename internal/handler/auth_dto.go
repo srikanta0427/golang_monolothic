@@ -18,3 +18,23 @@ func (u UserSignUp) Validate() error {
 
 	return nil
 }
+
+// for signin 
+
+type UserSignin struct {
+	Email string `json:"email"`
+	Password string `json:"password"`
+}
+
+func (u UserSignin) Validate() error {
+	if u.Email == "" || u.Password == ""{
+		return errors.New("input invalid")
+	}
+	return nil
+}
+
+
+type SinginResponse struct {
+	Token string `json:"token"`
+	ExpiresAt int64 `json:"expires_at"`
+}

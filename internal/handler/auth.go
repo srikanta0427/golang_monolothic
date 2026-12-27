@@ -138,6 +138,7 @@ func (uh userHandler) Signin(w http.ResponseWriter, r *http.Request) {
 		IssuedAt:  jwt.NewNumericDate(time.Now()),
 	}
 
+	// 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	tokenString, err := token.SignedString([]byte(uh.cfg.JwtSecret))
 	if err != nil {
@@ -148,6 +149,7 @@ func (uh userHandler) Signin(w http.ResponseWriter, r *http.Request) {
 
 	// Respond with the generated token
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Authorization",tokenString)
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(SinginResponse{
 		Token:     tokenString,
